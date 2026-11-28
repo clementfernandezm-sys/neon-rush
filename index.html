@@ -1,0 +1,1216 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050817">
+<meta name="description" content="NEON RUSH : un jeu de course infini. Évite les obstacles et récupère les pièces !">
+<title>NEON RUSH</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #050817;
+    font-family: Arial, sans-serif;
+    color: white;
+    touch-action: manipulation;
+}
+
+#game {
+    position: fixed;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #080f24;
+}
+
+.hud {
+    position: fixed;
+    z-index: 2;
+    top: 16px;
+    left: 0;
+    width: 100%;
+    padding: 0 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+}
+
+.logo {
+    font-size: 25px;
+    font-weight: 1000;
+    letter-spacing: 3px;
+    color: #50edff;
+    text-shadow: 0 0 12px #00d9ff;
+}
+
+.logo span {
+    color: #ff399b;
+}
+
+.stats {
+    display: flex;
+    gap: 8px;
+}
+
+.stat {
+    min-width: 76px;
+    padding: 8px 12px;
+    text-align: center;
+    border: 1px solid #50edff66;
+    border-radius: 9px;
+    background: #07162ddd;
+}
+
+.stat small {
+    display: block;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: #a9c7e5;
+}
+
+.stat strong {
+    display: block;
+    font-size: 20px;
+    margin-top: 3px;
+}
+
+#controls {
+    position: fixed;
+    z-index: 2;
+    right: 20px;
+    bottom: 18px;
+    color: #d3eaff;
+    font-size: 12px;
+    line-height: 1.7;
+    text-align: right;
+    pointer-events: none;
+}
+
+#mobile {
+    display: none;
+    position: fixed;
+    z-index: 3;
+    bottom: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+    gap: 7px;
+}
+
+#mobile button {
+    width: 48px;
+    height: 46px;
+    border: 1px solid #50edff;
+    border-radius: 9px;
+    background: #10294b;
+    color: white;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.overlay {
+    position: fixed;
+    z-index: 5;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 18px;
+    background: #030817d9;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.panel {
+    width: min(480px, 95vw);
+    padding: 32px 24px;
+    text-align: center;
+    border: 1px solid #50edff99;
+    border-radius: 19px;
+    background: linear-gradient(145deg, #17294b, #080e20);
+    box-shadow: 0 0 30px #00cfff22;
+}
+
+.eyebrow {
+    color: #50edff;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 4px;
+}
+
+h1 {
+    margin: 12px 0;
+    font-size: clamp(36px, 8vw, 64px);
+    font-weight: 1000;
+    letter-spacing: 2px;
+    text-shadow: 0 0 18px #00dfff;
+}
+
+h1 span {
+    color: #ff399b;
+}
+
+.description {
+    margin: 20px 0;
+    color: #c6d8ed;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.mainButton {
+    padding: 15px 25px;
+    border: 0;
+    border-radius: 8px;
+    background: linear-gradient(100deg, #50edff, #a18bff);
+    color: #06101e;
+    font-size: 14px;
+    font-weight: 1000;
+    letter-spacing: 1px;
+    cursor: pointer;
+}
+
+.mainButton:hover {
+    filter: brightness(1.15);
+}
+
+@media (max-width: 650px) {
+    .hud {
+        padding: 10px;
+    }
+
+    .logo {
+        font-size: 16px;
+    }
+
+    .stats {
+        gap: 4px;
+    }
+
+    .stat {
+        min-width: 52px;
+        padding: 6px 5px;
+    }
+
+    .stat strong {
+        font-size: 15px;
+    }
+
+    .stat small {
+        font-size: 8px;
+    }
+
+    #controls {
+        display: none;
+    }
+
+    #mobile {
+        display: flex;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="game"></canvas>
+
+<div class="hud">
+    <div class="logo">NEON <span>RUSH</span></div>
+
+    <div class="stats">
+        <div class="stat">
+            <small>SCORE</small>
+            <strong id="score">0</strong>
+        </div>
+
+        <div class="stat">
+            <small>PIÈCES</small>
+            <strong id="coins">0</strong>
+        </div>
+
+        <div class="stat">
+            <small>RECORD</small>
+            <strong id="best">0</strong>
+        </div>
+    </div>
+</div>
+
+<div id="controls">
+    ← → CHANGER DE VOIE<br>
+    ↑ SAUTER • ↓ GLISSER
+</div>
+
+<div id="mobile">
+    <button onclick="move(-1)">◀</button>
+    <button onclick="jump()">↑</button>
+    <button onclick="slide()">↓</button>
+    <button onclick="move(1)">▶</button>
+</div>
+
+<div class="overlay" id="start">
+    <div class="panel">
+        <div class="eyebrow">ENDLESS RUNNER</div>
+        <h1>NEON <span>RUSH</span></h1>
+
+        <div class="description">
+            La ville ne dort jamais !<br>
+            Évite les obstacles, saute, glisse<br>
+            et récupère un maximum de pièces.
+            <br><br>
+            Jusqu'où arriveras-tu ?
+        </div>
+
+        <button class="mainButton" onclick="startGame()">
+            JOUER MAINTENANT
+        </button>
+
+        <div class="description" style="font-size:12px">
+            ← → Déplacement<br>
+            ↑ Sauter • ↓ Glisser
+        </div>
+    </div>
+</div>
+
+<div class="overlay hidden" id="gameover">
+    <div class="panel">
+        <div class="eyebrow">FIN DE COURSE</div>
+        <h1 id="endTitle">CRASH !</h1>
+        <div class="description" id="result"></div>
+
+        <button class="mainButton" onclick="startGame()">
+            REJOUER
+        </button>
+    </div>
+</div>
+
+<script>
+"use strict";
+
+/* =========================
+   INITIALISATION
+========================= */
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d", { alpha: false });
+
+const $ = id => document.getElementById(id);
+
+let W = 0;
+let H = 0;
+let dpr = 1;
+
+let running = false;
+let animationId = 0;
+let lastTime = 0;
+
+let score = 0;
+let coins = 0;
+let best = 0;
+
+let elapsedTime = 0;
+
+// Progression de la vitesse
+const BASE_SPEED = 0.22;
+const MAX_SPEED = 0.56;
+const SPEED_INCREASE = 0.0032;
+
+let currentSpeed = BASE_SPEED;
+
+let spawnTimer = 0;
+let roadOffset = 0;
+
+let objects = [];
+let particles = [];
+
+let player = {
+    lane: 0,
+    visualLane: 0,
+    jumpTime: 0,
+    slideTime: 0
+};
+
+const JUMP_DURATION = 0.85;
+const SLIDE_DURATION = 0.75;
+const HIT_DISTANCE = 0.90;
+const COIN_PICKUP_Z = 0.96;
+
+// Record personnel conservé sur chaque navigateur
+try {
+    best = Number(localStorage.getItem("neonRushBest")) || 0;
+} catch (e) {
+    best = 0;
+}
+
+$("best").textContent = best;
+
+
+/* =========================
+   TAILLE DE L'ÉCRAN
+========================= */
+
+function resizeCanvas() {
+    W = Math.max(320, window.innerWidth);
+    H = Math.max(400, window.innerHeight);
+
+    dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    createCity();
+    draw();
+}
+
+window.addEventListener("resize", resizeCanvas);
+
+
+/* =========================
+   OUTILS GRAPHIQUES
+========================= */
+
+function horizon() {
+    return H * 0.29;
+}
+
+function ground() {
+    return H * 0.88;
+}
+
+function roadWidth(z) {
+    return W * (0.10 + 0.78 * z);
+}
+
+function roadPoint(lane, z) {
+    return W / 2 + lane * roadWidth(z) * 0.31;
+}
+
+function roundedRect(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+}
+
+
+/* =========================
+   DÉCOR
+========================= */
+
+let buildings = [];
+
+function createCity() {
+    buildings = [];
+
+    for (let i = 0; i < 24; i++) {
+        buildings.push({
+            x: Math.random() * W,
+            width: 20 + Math.random() * 45,
+            height: 45 + Math.random() * 140,
+            color: i % 2 ? "#111e3a" : "#17294a"
+        });
+    }
+}
+
+function drawBackground() {
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+
+    sky.addColorStop(0, "#111b3d");
+    sky.addColorStop(0.55, "#29385d");
+    sky.addColorStop(1, "#080e20");
+
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Soleil
+    ctx.fillStyle = "#b95aab";
+
+    ctx.beginPath();
+    ctx.arc(W / 2, H * 0.23, Math.min(W, H) * 0.105, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ville
+    ctx.save();
+
+    ctx.beginPath();
+    ctx.rect(0, 0, W, horizon() + 10);
+    ctx.clip();
+
+    for (const b of buildings) {
+        const y = horizon() - b.height;
+
+        ctx.fillStyle = b.color;
+        ctx.fillRect(b.x, y, b.width, b.height);
+
+        ctx.fillStyle = "#54dfffa0";
+
+        for (let wy = y + 12; wy < horizon() - 8; wy += 24) {
+            for (let wx = b.x + 7; wx < b.x + b.width - 5; wx += 15) {
+                ctx.fillRect(wx, wy, 4, 7);
+            }
+        }
+    }
+
+    ctx.restore();
+
+    // Sol
+    ctx.fillStyle = "#111a2c";
+    ctx.fillRect(0, horizon(), W, H - horizon());
+
+    // Route
+    const topWidth = roadWidth(0);
+    const bottomWidth = roadWidth(1);
+
+    ctx.beginPath();
+
+    ctx.moveTo(W / 2 - topWidth / 2, horizon());
+    ctx.lineTo(W / 2 + topWidth / 2, horizon());
+    ctx.lineTo(W / 2 + bottomWidth / 2, H);
+    ctx.lineTo(W / 2 - bottomWidth / 2, H);
+
+    ctx.closePath();
+
+    const road = ctx.createLinearGradient(0, horizon(), 0, H);
+
+    road.addColorStop(0, "#26334b");
+    road.addColorStop(1, "#101725");
+
+    ctx.fillStyle = road;
+    ctx.fill();
+
+    // Bords lumineux
+    ctx.strokeStyle = "#40eaff";
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+
+    ctx.moveTo(W / 2 - topWidth / 2, horizon());
+    ctx.lineTo(W / 2 - bottomWidth / 2, H);
+
+    ctx.moveTo(W / 2 + topWidth / 2, horizon());
+    ctx.lineTo(W / 2 + bottomWidth / 2, H);
+
+    ctx.stroke();
+
+    // Séparations des voies
+    for (const laneLine of [-1 / 3, 1 / 3]) {
+        for (let i = 0; i < 9; i++) {
+            const z = ((i / 9 + roadOffset) % 1);
+            const y = horizon() + z * (H - horizon());
+            const x = W / 2 + laneLine * roadWidth(z);
+
+            ctx.fillStyle = `rgba(100,220,255,${0.25 + z * 0.5})`;
+            ctx.fillRect(x - 1, y, 2 + z, 5 + z * 22);
+        }
+    }
+
+    // Lumières sur les côtés
+    for (let i = 0; i < 7; i++) {
+        const z = ((i / 7 + roadOffset) % 1);
+        const y = horizon() + z * (H - horizon());
+        const x = roadWidth(z) / 2 + W / 2;
+
+        ctx.fillStyle = "#ff399b";
+
+        ctx.fillRect(x + 8, y, 3 + z * 5, 5 + z * 9);
+        ctx.fillRect(W - x - 12, y, 3 + z * 5, 5 + z * 9);
+    }
+}
+
+
+/* =========================
+   PERSONNAGE
+========================= */
+
+function drawPlayer() {
+    const x = roadPoint(player.visualLane, 1);
+
+    const scale = Math.max(
+        0.7,
+        Math.min(W / 1000, 1.15)
+    );
+
+    const jumpProgress = player.jumpTime > 0
+        ? 1 - player.jumpTime / JUMP_DURATION
+        : 0;
+
+    const jumpHeight = player.jumpTime > 0
+        ? Math.sin(jumpProgress * Math.PI) * 95
+        : 0;
+
+    const y = ground() - 5 - jumpHeight;
+
+    ctx.save();
+    ctx.translate(x, ground() - 3);
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = "#05091388";
+
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 22, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    if (player.slideTime > 0) {
+        ctx.fillStyle = "#172b52";
+        roundedRect(-26, -28, 52, 22, 8);
+        ctx.fill();
+
+        ctx.fillStyle = "#50edff";
+        ctx.fillRect(-18, -27, 36, 5);
+
+        ctx.fillStyle = "#ff399b";
+        ctx.fillRect(-22, -9, 14, 6);
+        ctx.fillRect(8, -9, 14, 6);
+
+    } else {
+        const run = Math.sin(performance.now() * 0.015) * 7;
+
+        // Jambes
+        ctx.strokeStyle = "#11172a";
+        ctx.lineWidth = 9;
+        ctx.lineCap = "round";
+
+        ctx.beginPath();
+
+        ctx.moveTo(-8, -25);
+        ctx.lineTo(-10 + run, -5);
+
+        ctx.moveTo(8, -25);
+        ctx.lineTo(10 - run, -5);
+
+        ctx.stroke();
+
+        // Chaussures
+        ctx.fillStyle = "#ff399b";
+
+        ctx.fillRect(-20 + run, -9, 15, 7);
+        ctx.fillRect(7 - run, -9, 15, 7);
+
+        // Corps
+        const body = ctx.createLinearGradient(-15, -75, 15, -25);
+
+        body.addColorStop(0, "#72faff");
+        body.addColorStop(1, "#1763a5");
+
+        ctx.fillStyle = body;
+        roundedRect(-15, -76, 30, 51, 8);
+        ctx.fill();
+
+        // Bras
+        ctx.strokeStyle = "#e0b18c";
+        ctx.lineWidth = 7;
+
+        ctx.beginPath();
+
+        ctx.moveTo(-13, -67);
+        ctx.lineTo(-23, -42 + run);
+
+        ctx.moveTo(13, -67);
+        ctx.lineTo(23, -42 - run);
+
+        ctx.stroke();
+
+        // Tête
+        ctx.fillStyle = "#e5b994";
+
+        ctx.beginPath();
+        ctx.arc(0, -88, 15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cheveux
+        ctx.fillStyle = "#19243d";
+
+        ctx.beginPath();
+        ctx.arc(0, -94, 15, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillRect(-14, -95, 28, 8);
+
+        // Bandeau
+        ctx.fillStyle = "#ff399b";
+        ctx.fillRect(-14, -91, 28, 5);
+    }
+
+    ctx.restore();
+}
+
+
+/* =========================
+   OBSTACLES
+========================= */
+
+function drawObstacle(o) {
+    if (o.z < 0) return;
+
+    const z = Math.max(0, o.z);
+    const x = roadPoint(o.lane, z);
+    const y = horizon() + z * (ground() - horizon());
+    const size = 10 + z * 65;
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    if (o.type === "block") {
+        ctx.fillStyle = "#d82e83";
+        ctx.fillRect(-size * 0.45, -size, size * 0.9, size);
+
+        ctx.strokeStyle = "#ffb5df";
+        ctx.lineWidth = 2;
+
+        ctx.strokeRect(-size * 0.45, -size, size * 0.9, size);
+
+        ctx.fillStyle = "#32113b";
+        ctx.fillRect(-size * 0.2, -size * 0.7, size * 0.4, size * 0.2);
+    }
+
+    if (o.type === "barrier") {
+        ctx.fillStyle = "#ff3c84";
+
+        ctx.fillRect(
+            -size * 0.7,
+            -size * 0.42,
+            size * 1.4,
+            size * 0.32
+        );
+
+        ctx.fillStyle = "#ffe5f2";
+
+        ctx.fillRect(-size * 0.55, -size * 0.38, size * 0.12, size * 0.2);
+        ctx.fillRect(size * 0.43, -size * 0.38, size * 0.12, size * 0.2);
+    }
+
+    if (o.type === "wall") {
+        ctx.fillStyle = "#7846c5";
+
+        ctx.fillRect(
+            -size * 0.65,
+            -size * 0.65,
+            size * 1.3,
+            size * 0.65
+        );
+
+        ctx.strokeStyle = "#d8aaff";
+        ctx.lineWidth = 2;
+
+        ctx.strokeRect(
+            -size * 0.65,
+            -size * 0.65,
+            size * 1.3,
+            size * 0.65
+        );
+    }
+
+    ctx.restore();
+}
+
+
+/* =========================
+   PIÈCES
+========================= */
+
+function drawCoin(o) {
+    if (o.z < 0) return;
+
+    const z = Math.max(0, o.z);
+    const x = roadPoint(o.lane, z);
+    const y = horizon() + z * (ground() - horizon());
+    const size = 4 + z * 13;
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    ctx.strokeStyle = "#fff1a0";
+    ctx.lineWidth = 3;
+    ctx.fillStyle = "#ffca42";
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        0,
+        0,
+        size * 0.65,
+        size,
+        0,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+
+/* =========================
+   PARTICULES
+========================= */
+
+function burst(x, y) {
+    for (let i = 0; i < 7; i++) {
+        particles.push({
+            x,
+            y,
+            vx: (Math.random() - 0.5) * 130,
+            vy: (Math.random() - 0.5) * 130,
+            life: 0.35,
+            max: 0.35,
+            size: 2 + Math.random() * 3
+        });
+    }
+}
+
+function updateParticles(dt) {
+    for (const p of particles) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+    }
+
+    particles = particles.filter(p => p.life > 0);
+}
+
+function drawParticles() {
+    for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life / p.max);
+        ctx.fillStyle = "#ffe66d";
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.globalAlpha = 1;
+}
+
+
+/* =========================
+   COMMANDES
+========================= */
+
+function move(direction) {
+    if (!running) return;
+
+    player.lane = Math.max(
+        -1,
+        Math.min(1, player.lane + direction)
+    );
+}
+
+function jump() {
+    if (
+        !running ||
+        player.jumpTime > 0 ||
+        player.slideTime > 0
+    ) return;
+
+    player.jumpTime = JUMP_DURATION;
+}
+
+function slide() {
+    if (
+        !running ||
+        player.slideTime > 0 ||
+        player.jumpTime > 0
+    ) return;
+
+    player.slideTime = SLIDE_DURATION;
+}
+
+window.addEventListener("keydown", event => {
+    const keys = [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        " "
+    ];
+
+    if (keys.includes(event.key)) {
+        event.preventDefault();
+    }
+
+    if (event.repeat) return;
+
+    if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") {
+        move(-1);
+    }
+
+    if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") {
+        move(1);
+    }
+
+    if (
+        event.key === "ArrowUp" ||
+        event.key.toLowerCase() === "w" ||
+        event.key === " "
+    ) {
+        jump();
+    }
+
+    if (event.key === "ArrowDown" || event.key.toLowerCase() === "s") {
+        slide();
+    }
+});
+
+
+/* =========================
+   GÉNÉRATION DES OBJETS
+========================= */
+
+function addObstacle() {
+    const lane = Math.floor(Math.random() * 3) - 1;
+
+    const types = ["block", "barrier", "wall"];
+    const type = types[Math.floor(Math.random() * types.length)];
+
+    objects.push({
+        lane,
+        z: 0,
+        type,
+        kind: "obstacle",
+
+        // La vitesse est fixée à la création.
+        // Elle ne changera plus pendant l'arrivée.
+        speed: currentSpeed,
+
+        checked: false
+    });
+}
+
+function addCoinLine() {
+    const lane = Math.floor(Math.random() * 3) - 1;
+
+    for (let i = 0; i < 5; i++) {
+        objects.push({
+            lane,
+            z: -0.55 - i * 0.12,
+            kind: "coin",
+            speed: currentSpeed,
+            resolved: false
+        });
+    }
+}
+
+
+/* =========================
+   RÉCUPÉRATION DES PIÈCES
+========================= */
+
+function isPlayerOnLane(lane) {
+    return Math.abs(player.visualLane - lane) < 0.34;
+}
+
+function collectCoin(o) {
+    if (o.resolved) return;
+
+    o.resolved = true;
+
+    coins++;
+
+    $("coins").textContent = coins;
+
+    burst(
+        roadPoint(o.lane, 1),
+        ground() - 25
+    );
+}
+
+
+/* =========================
+   FIN DE PARTIE
+========================= */
+
+function endGame() {
+    if (!running) return;
+
+    running = false;
+
+    if (score > best) {
+        best = score;
+
+        try {
+            localStorage.setItem("neonRushBest", String(best));
+        } catch (e) {}
+
+        $("best").textContent = best;
+        $("endTitle").textContent = "RECORD !";
+
+    } else {
+        $("endTitle").textContent = "CRASH !";
+    }
+
+    $("result").innerHTML =
+        "Score : " + score +
+        "<br>Pièces récupérées : " + coins +
+        "<br>Record : " + best;
+
+    $("gameover").classList.remove("hidden");
+}
+
+
+/* =========================
+   MISE À JOUR DU JEU
+========================= */
+
+function update(dt) {
+    if (!running) return;
+
+    elapsedTime += dt;
+
+    // Score
+    score = Math.floor(elapsedTime * 100);
+    $("score").textContent = score;
+
+    // Vitesse des NOUVEAUX objets
+    currentSpeed = Math.min(
+        MAX_SPEED,
+        BASE_SPEED + elapsedTime * SPEED_INCREASE
+    );
+
+    // Déplacement visuel du personnage
+    player.visualLane +=
+        (player.lane - player.visualLane) *
+        Math.min(1, dt * 13);
+
+    // Saut
+    if (player.jumpTime > 0) {
+        player.jumpTime = Math.max(0, player.jumpTime - dt);
+    }
+
+    // Glissade
+    if (player.slideTime > 0) {
+        player.slideTime = Math.max(0, player.slideTime - dt);
+    }
+
+    // Décor
+    roadOffset = (roadOffset + dt * currentSpeed * 0.65) % 1;
+
+    // Apparition progressive des objets
+    spawnTimer -= dt;
+
+    if (spawnTimer <= 0) {
+        addObstacle();
+
+        if (Math.random() < 0.75) {
+            addCoinLine();
+        }
+
+        // Les apparitions deviennent progressivement plus fréquentes.
+        const spawnInterval = Math.max(
+            1.40,
+            2.50 - elapsedTime * 0.008
+        );
+
+        spawnTimer = spawnInterval;
+    }
+
+    // Déplacement et détection
+    for (const o of objects) {
+        const previousZ = o.z;
+
+        // Chaque objet garde sa propre vitesse.
+        o.z += o.speed * dt;
+
+        // PIÈCES
+        if (o.kind === "coin") {
+            if (
+                !o.resolved &&
+                previousZ < COIN_PICKUP_Z &&
+                o.z >= COIN_PICKUP_Z
+            ) {
+                // Il faut être exactement sur la bonne voie
+                // au moment où la pièce atteint le joueur.
+
+                if (isPlayerOnLane(o.lane)) {
+                    collectCoin(o);
+                } else {
+                    // Pièce ratée : elle ne rapporte rien.
+                    o.resolved = true;
+                }
+            }
+        }
+
+        // OBSTACLES
+        else {
+            if (
+                !o.checked &&
+                previousZ < HIT_DISTANCE &&
+                o.z >= HIT_DISTANCE
+            ) {
+                o.checked = true;
+
+                if (isPlayerOnLane(o.lane)) {
+                    let safe = false;
+
+                    if (o.type === "barrier") {
+                        safe = player.jumpTime > 0.12;
+                    } else if (o.type === "wall") {
+                        safe = player.slideTime > 0.12;
+                    }
+
+                    if (!safe) {
+                        burst(
+                            roadPoint(o.lane, 1),
+                            ground() - 35
+                        );
+
+                        endGame();
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    // Suppression des pièces ramassées ou ratées
+    // et des obstacles qui ont dépassé le joueur.
+    objects = objects.filter(o => {
+        if (o.kind === "coin") {
+            return !o.resolved && o.z < 1.15;
+        }
+
+        return o.z < 1.25;
+    });
+
+    updateParticles(dt);
+}
+
+
+/* =========================
+   DESSIN
+========================= */
+
+function draw() {
+    if (!ctx || !W || !H) return;
+
+    ctx.clearRect(0, 0, W, H);
+
+    drawBackground();
+
+    objects.sort((a, b) => a.z - b.z);
+
+    for (const o of objects) {
+        if (o.kind === "coin") {
+            if (!o.resolved) {
+                drawCoin(o);
+            }
+        } else {
+            drawObstacle(o);
+        }
+    }
+
+    drawPlayer();
+    drawParticles();
+}
+
+
+/* =========================
+   BOUCLE PRINCIPALE
+========================= */
+
+function loop(timestamp) {
+    animationId = requestAnimationFrame(loop);
+
+    if (!lastTime) {
+        lastTime = timestamp;
+    }
+
+    const dt = Math.min(
+        (timestamp - lastTime) / 1000,
+        0.25
+    );
+
+    lastTime = timestamp;
+
+    if (running) {
+        update(dt);
+    }
+
+    draw();
+}
+
+
+/* =========================
+   DÉMARRER / RECOMMENCER
+========================= */
+
+function startGame() {
+    score = 0;
+    coins = 0;
+
+    elapsedTime = 0;
+    currentSpeed = BASE_SPEED;
+
+    objects = [];
+    particles = [];
+
+    player = {
+        lane: 0,
+        visualLane: 0,
+        jumpTime: 0,
+        slideTime: 0
+    };
+
+    spawnTimer = 2.5;
+    roadOffset = 0;
+
+    $("score").textContent = "0";
+    $("coins").textContent = "0";
+
+    $("start").classList.add("hidden");
+    $("gameover").classList.add("hidden");
+
+    running = true;
+    lastTime = performance.now();
+
+    draw();
+}
+
+
+/* =========================
+   LANCEMENT
+========================= */
+
+resizeCanvas();
+
+if (!animationId) {
+    animationId = requestAnimationFrame(loop);
+}
+
+</script>
+
+</body>
+</html>
